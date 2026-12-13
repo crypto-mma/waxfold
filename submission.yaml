@@ -7,10 +7,12 @@ port: 18450
 docker_image: ghcr.io/crypto-mma/waxfold:v1.0.0
 
 links:
-  repository_url: PENDING_JURY
-  live_preview_url: PENDING_JURY
-  demo_video_url: PENDING_JURY
-  solohost_app_id: PENDING_JURY
+  repository_url: https://github.com/crypto-mma/waxfold
+  live_preview_url: https://crypto-mma.github.io/waxfold/
+  privacy_policy_url: https://github.com/crypto-mma/waxfold/blob/main/PRIVACY.md
+  terms_of_service_url: https://github.com/crypto-mma/waxfold/blob/main/TERMS.md
+  demo_video_url: PENDING_LEAD_UPLOAD
+  solohost_app_id: PENDING_LEAD_PUBLISH
 
 required_artifacts:
   - id: solohost_compose

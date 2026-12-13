@@ -2,6 +2,14 @@
 
 **A letter that Pi Mainnet opens, not you.**
 
+- **Repository:** https://github.com/crypto-mma/waxfold
+- **Live Static Preview (zero cold start):** https://crypto-mma.github.io/waxfold/
+- **Container Image:** `ghcr.io/crypto-mma/waxfold:v1.0.0` (multi-arch `linux/amd64`, `linux/arm64`)
+- **Privacy Policy:** https://github.com/crypto-mma/waxfold/blob/main/PRIVACY.md
+- **Terms of Service:** https://github.com/crypto-mma/waxfold/blob/main/TERMS.md
+- **Demo Video:** Pending LEAD upload
+- **SoloHost App ID:** Pending LEAD publish
+
 Waxfold is a local-first SoloHost sealed letter and time capsule powered by the live Pi Mainnet ledger clock. Write a note (and optionally tuck in a photo from your computer or paired phone), hold the crimson wax seal for two seconds, and let Pi Mainnet ledgers crack the wax one by one until the envelope opens on its own.
 
 Zero runtime npm dependencies. Zero external CDNs. Zero secret keys.
