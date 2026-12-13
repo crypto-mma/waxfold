@@ -1,0 +1,28 @@
+services:
+  waxfold:
+    image: ghcr.io/crypto-mma/waxfold:v1.0.0
+    restart: unless-stopped
+    labels:
+      pi.ui.primary: "true"
+    ports:
+      - "127.0.0.1:${PORT:-18450}:8080"
+    volumes:
+      - waxfold_data:/data
+    environment:
+      HOST: "0.0.0.0"
+      SERVER_PORT: "8080"
+      PUBLIC_HOST_PORT: "${PORT:-18450}"
+      DATA_DIR: "/data"
+      POLL_INTERVAL_SECONDS: "${POLL_INTERVAL_SECONDS:-5}"
+      DEFAULT_PUBLIC_KEY: "${DEFAULT_PUBLIC_KEY:-}"
+      PREVIEW_MODE: "${PREVIEW_MODE:-true}"
+      PUBLIC_PREVIEW_READONLY: "${PUBLIC_PREVIEW_READONLY:-false}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  waxfold_data:

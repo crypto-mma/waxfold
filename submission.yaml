@@ -1,0 +1,76 @@
+schema: pi-next-2026-submission-v1
+app_name: Waxfold
+tagline: Local-first Pi Mainnet ledger-clock sealed letters and time capsules
+track: SoloHost App
+publisher: crypto-mma
+port: 18450
+docker_image: ghcr.io/crypto-mma/waxfold:v1.0.0
+
+links:
+  repository_url: PENDING_JURY
+  live_preview_url: PENDING_JURY
+  demo_video_url: PENDING_JURY
+  solohost_app_id: PENDING_JURY
+
+required_artifacts:
+  - id: solohost_compose
+    path: solohost/docker-compose.yml
+    required: true
+  - id: solohost_config
+    path: solohost/config_options.yml
+    required: true
+  - id: dockerfile
+    path: Dockerfile
+    required: true
+  - id: readme
+    path: README.md
+    required: true
+  - id: privacy_policy
+    path: PRIVACY.md
+    required: true
+  - id: terms_of_service
+    path: TERMS.md
+    required: true
+  - id: benchmark_results
+    path: bench/results.json
+    required: true
+  - id: static_preview
+    path: preview/index.html
+    required: true
+  - id: logo_1024
+    path: assets/logo-1024.png
+    required: true
+  - id: thumbnail_1280x720
+    path: assets/thumb-1280x720.png
+    required: true
+
+criteria_alignment:
+  mainnet_listing_and_solohost:
+    evidence:
+      - solohost/docker-compose.yml passes official validate_api.py and --preview-env
+      - Loopback port 18450 mapped to container port 8080 with pi.ui.primary true
+      - Plain named volume waxfold_data:/data, non-root Node 22 Alpine container
+      - No pi prefix in app name, no Pi brand purple/gold colors, zero external CDN/npm runtime deps
+  pi_utility_and_ecosystem:
+    evidence:
+      - Read-only Pi Mainnet Horizon /claimable_balances lookup turns real Pi lockup dates into personal letter unlock dates
+      - Live 5-second Pi Mainnet ledger clock powers automatic opening (60s/30s live demos, target ledger, or UTC date)
+      - Optional read-only 23-byte text memo upper-bound anchor verification via /accounts/{G}/transactions
+  technical_completeness:
+    evidence:
+      - Zero-dependency Node.js 22 runtime with AES-256-GCM local vault and 0600 installation key
+      - Honest paper envelope state machine with permanent broken_seal immutability
+      - Plain-HTTP SoloHost Remote /drop mobile photo and note ingestion
+      - Single-file offline self-verifying HTML export with WebCrypto SHA-256 and 1-byte tamper simulation
+  ui_ux_and_navigation:
+    evidence:
+      - Single physical object metaphor (paper sheet and wax seal) with zero dashboard clutter
+      - Hold-to-seal interaction with progressive wax crack ticks on live Mainnet ledger closes
+      - Client and server secret-seed guard blocking 56-character S... keys before storage or logging
+  long_term_utility:
+    evidence:
+      - Multi-year Pi lockup letters persist in the user's private local volume and outlive hackathon servers
+      - Offline HTML archives open and self-verify in any browser without SoloHost or internet access
+  uniqueness:
+    evidence:
+      - Personal time-capsule sealed letter utility powered by the Pi Mainnet ledger clock

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#C8C1B4" />
+  <title>Waxfold Drop</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    @font-face {
+      font-family: "Source Serif 4";
+      src: url("/fonts/source-serif-4-latin-wght-normal.woff2") format("woff2");
+      font-weight: 200 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Source Serif 4";
+      src: url("/fonts/source-serif-4-latin-wght-italic.woff2") format("woff2");
+      font-weight: 200 900;
+      font-style: italic;
+      font-display: swap;
+    }
+    :root {
+      --desk: #C8C1B4;
+      --desk-ink: #3F3731;
+      --paper: #F3EDE0;
+      --envelope: #E9DFCB;
+      --envelope-edge: #C9BB9F;
+      --ink: #2A2420;
+      --ink-faded: #5E5249;
+      --ink-hair: #8A7D70;
+      --wax: #9B1C23;
+      --wax-deep: #5E0F14;
+      --noise-opacity: .55;
+      --serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      --ease: cubic-bezier(.23, 1, .32, 1);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --desk: #2B231D;
+        --desk-ink: #E6DCCB;
+        --paper: #E9E1D2;
+        --envelope: #DFD4BF;
+        --envelope-edge: #B9AA8D;
+        --noise-opacity: .35;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--desk);
+      color: var(--desk-ink);
+      font: 400 17px/1.5 var(--serif);
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--noise-opacity);
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .15 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(70, 58, 45, .035) 0 1px, transparent 1px 3px);
+    }
+    .wrap {
+      width: min(350px, 100%);
+      position: relative;
+      z-index: 2;
+    }
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-style: italic;
+      font-size: 18px;
+      color: var(--desk-ink);
+      text-decoration: none;
+      margin-bottom: 24px;
+    }
+    .mark svg { width: 22px; height: 22px; }
+    .lead {
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--desk-ink);
+      margin-bottom: 26px;
+    }
+    .slip-slot {
+      overflow: hidden;
+      padding: 10px 6px 14px;
+      position: relative;
+    }
+    .photo-slip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--paper);
+      color: var(--ink-faded);
+      transform: rotate(-2deg);
+      box-shadow: 0 1px 2px rgba(60, 45, 30, .2), 0 12px 20px rgba(60, 45, 30, .18);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 360ms var(--ease), opacity 300ms var(--ease);
+    }
+    .photo-slip.sliding {
+      transform: translateY(115%) rotate(0deg);
+      opacity: 0;
+    }
+    .photo-slip span {
+      font-style: italic;
+      font-size: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+    .photo-slip img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .slot-lip {
+      height: 2px;
+      background: var(--envelope-edge);
+      box-shadow: 0 4px 10px rgba(42, 36, 32, .24);
+      margin: 6px 8px 24px;
+    }
+    .note-input {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--desk-ink);
+      background: transparent;
+      font: italic 400 17px/1.45 var(--serif);
+      color: var(--desk-ink);
+      caret-color: var(--wax);
+      padding: 6px 0;
+      outline: none;
+      margin-bottom: 24px;
+    }
+    .note-input::placeholder {
+      color: var(--desk-ink);
+      opacity: .72;
+    }
+    .drop-btn {
+      all: unset;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 52px;
+      background: var(--wax);
+      color: var(--paper);
+      font: 400 17px/1 var(--serif);
+      transition: opacity 160ms var(--ease);
+    }
+    .drop-btn:hover { opacity: .92; }
+    .drop-btn:disabled { opacity: .55; cursor: default; }
+    .drop-btn:focus-visible { outline: 2px solid var(--wax-deep); outline-offset: 3px; }
+    .status {
+      margin-top: 16px;
+      font-size: 15px;
+      font-style: italic;
+      color: var(--desk-ink);
+      min-height: 24px;
+    }
+    .status.warn {
+      color: var(--wax);
+      background: rgba(243, 237, 224, .82);
+      padding: 4px 10px;
+    }
+    .back-link {
+      display: inline-block;
+      margin-top: 22px;
+      font-size: 14px;
+      font-style: italic;
+      color: var(--desk-ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .photo-slip { transition: opacity 180ms linear; transform: none; }
+      .photo-slip.sliding { transform: none; opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="mark" href="/">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="waxg" cx="38%" cy="34%" r="75%">
+            <stop offset="0" stop-color="#C2414A" />
+            <stop offset=".45" stop-color="#9B1C23" />
+            <stop offset="1" stop-color="#5E0F14" />
+          </radialGradient>
+          <radialGradient id="waxin" cx="60%" cy="64%" r="70%">
+            <stop offset="0" stop-color="#A3232A" />
+            <stop offset="1" stop-color="#6E1219" />
+          </radialGradient>
+        </defs>
+        <path d="M60 6c9 0 13 5 20 6s14 1 18 8-1 12 3 19 9 10 8 19-7 11-8 18 4 13-2 19-13 3-19 7-9 12-19 12-12-8-20-10-15 1-19-6 1-13-3-20-10-10-9-19 7-12 9-19-3-14 3-19 13-2 19-6 7-9 19-9z" fill="url(#waxg)" />
+        <circle cx="60" cy="60" r="34" fill="url(#waxin)" />
+        <path d="M40 48l10 26 10-20 10 20 10-26" fill="none" stroke="#4A0B10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Waxfold
+    </a>
+
+    <p class="lead">Dropping into the envelope on your computer.</p>
+
+    <div class="slip-slot">
+      <label class="photo-slip" id="photoSlip" for="fileInput">
+        <span id="slipText">Tap to pick a photo</span>
+        <img id="slipPreview" alt="Selected photo" hidden />
+      </label>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+    </div>
+    <div class="slot-lip" aria-hidden="true"></div>
+
+    <input
+      type="text"
+      class="note-input"
+      id="noteInput"
+      maxlength="140"
+      placeholder="One line to go with it"
+      aria-label="One line to go with your photo"
+      autocomplete="off"
+    />
+
+    <button type="button" class="drop-btn" id="dropBtn">Drop it in</button>
+    <p class="status" id="status" aria-live="polite"></p>
+    <a class="back-link" href="/">Open envelope desk</a>
+  </main>
+
+  <script>
+    (function () {
+      var SECRET_SEED_RE = /(?:^|[^A-Z0-9])S[A-Z2-7]{55}(?:$|[^A-Z0-9])/i;
+      var fileInput = document.getElementById('fileInput');
+      var photoSlip = document.getElementById('photoSlip');
+      var slipText = document.getElementById('slipText');
+      var slipPreview = document.getElementById('slipPreview');
+      var noteInput = document.getElementById('noteInput');
+      var dropBtn = document.getElementById('dropBtn');
+      var statusEl = document.getElementById('status');
+
+      var preparedPhoto = null;
+
+      function setStatus(msg, isWarn) {
+        statusEl.textContent = msg || '';
+        statusEl.className = isWarn ? 'status warn' : 'status';
+      }
+
+      function guardNote() {
+        if (SECRET_SEED_RE.test(noteInput.value)) {
+          noteInput.value = '';
+          setStatus('That looks like a secret key. Waxfold never takes one.', true);
+        }
+      }
+      noteInput.addEventListener('input', guardNote);
+      noteInput.addEventListener('paste', function () { setTimeout(guardNote, 0); });
+
+      // Resize to max 1600px long side, JPEG 0.82 (strips EXIF/location via canvas redraw)
+      function processFile(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onerror = function () { reject(new Error('Could not read photo.')); };
+          reader.onload = function () {
+            var img = new Image();
+            img.onerror = function () { reject(new Error('Unsupported image format.')); };
+            img.onload = function () {
+              var maxSide = 1600;
+              var w = img.naturalWidth;
+              var h = img.naturalHeight;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              var canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              resolve({
+                mimeType: 'image/jpeg',
+                dataBase64: dataUrl.split(',')[1],
+                filename: (file.name || 'photo.jpg').replace(/\.[^.]+$/, '.jpg'),
+                previewUrl: dataUrl,
+              });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      fileInput.addEventListener('change', async function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        setStatus('');
+        try {
+          preparedPhoto = await processFile(file);
+          slipPreview.src = preparedPhoto.previewUrl;
+          slipPreview.hidden = false;
+          slipText.hidden = true;
+        } catch (err) {
+          setStatus(err.message || 'Could not load image.', true);
+        }
+      });
+
+      dropBtn.addEventListener('click', async function () {
+        var note = noteInput.value.trim();
+        if (SECRET_SEED_RE.test(note)) {
+          noteInput.value = '';
+          setStatus('That looks like a secret key. Waxfold never takes one.', true);
+          return;
+        }
+        if (!note && !preparedPhoto) {
+          setStatus('Pick a photo or write one line first.', false);
+          return;
+        }
+
+        dropBtn.disabled = true;
+        setStatus('');
+        try {
+          var res = await fetch('/api/drop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              note: note,
+              photo: preparedPhoto
+                ? {
+                    mimeType: preparedPhoto.mimeType,
+                    dataBase64: preparedPhoto.dataBase64,
+                    filename: preparedPhoto.filename,
+                  }
+                : null,
+            }),
+          });
+          var data = await res.json();
+          if (!res.ok) {
+            dropBtn.disabled = false;
+            setStatus(data.error || "The computer didn't answer. Is SoloHost still open there?", true);
+            return;
+          }
+          photoSlip.classList.add('sliding');
+          setTimeout(function () {
+            setStatus('In the envelope. You can close this.', false);
+            preparedPhoto = null;
+            noteInput.value = '';
+            slipPreview.hidden = true;
+            slipText.hidden = false;
+            photoSlip.classList.remove('sliding');
+            dropBtn.disabled = false;
+          }, 360);
+        } catch (err) {
+          dropBtn.disabled = false;
+          setStatus("The computer didn't answer. Is SoloHost still open there?", true);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

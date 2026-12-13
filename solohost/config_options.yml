@@ -1,0 +1,51 @@
+title: Waxfold Configuration
+eyebrow: SoloHost Sealed Letter Vault
+description: Configure your local Pi Mainnet ledger-clock letter vault. Letters are AES-256-GCM encrypted inside your private Docker volume and never leave your machine.
+footer_hint: Enter only a public key starting with G. Never enter a secret seed starting with S.
+output_file: .env
+after_save: >
+  Settings saved. Restart or reinstall Waxfold in Pi Desktop to apply changes.
+fields:
+  - name: PORT
+    label: Local host port
+    type: number
+    default: "18450"
+    required: true
+    help: Loopback port on your computer used by SoloHost (default 18450).
+    env_comment: Local loopback host port mapped to container port 8080
+  - name: POLL_INTERVAL_SECONDS
+    label: Mainnet ledger poll interval (seconds)
+    type: number
+    default: "5"
+    required: true
+    help: How often Waxfold checks the public Pi Mainnet Horizon ledger clock (3 to 300 seconds; Pi ledgers close every 5 seconds).
+    env_comment: Pi Mainnet Horizon ledger poll cadence in seconds
+  - name: DEFAULT_PUBLIC_KEY
+    label: Optional default Pi Mainnet public key (G...)
+    type: text
+    default: ""
+    required: false
+    help: Optional read-only public key starting with G used to prefill lockup unlock lookups. Secret seeds starting with S are rejected.
+    env_comment: Optional default read-only G... public key for lockup lookups
+  - name: PREVIEW_MODE
+    label: Show ready-to-seal example letter on first visit
+    type: select
+    default: "true"
+    options:
+      - value: "true"
+        label: Enabled (show starter draft and 60s/30s live countdown presets)
+      - value: "false"
+        label: Disabled (start with a blank sheet)
+    help: Controls whether a starter letter draft is prefilled when opening Waxfold.
+    env_comment: Prefill example letter draft on first visit
+  - name: PUBLIC_PREVIEW_READONLY
+    label: Ephemeral public preview isolation
+    type: select
+    default: "false"
+    options:
+      - value: "false"
+        label: Disabled (standard SoloHost persistent local vault)
+      - value: "true"
+        label: Enabled (ephemeral per-session memory vault with strict frame-ancestors)
+    help: Keep Disabled for normal Pi Desktop SoloHost use so letters persist in your local volume and embed cleanly.
+    env_comment: Enable only for hosted public demos; keep false on SoloHost

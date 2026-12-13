@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#C8C1B4" />
+  <title>Waxfold</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="mark" href="/" id="wordmarkLink">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#seal-shape" /></svg>
+    Waxfold
+  </a>
+
+  <nav class="top-links" aria-label="Envelope information">
+    <button type="button" class="desk-link" id="lettersBtn" hidden>Letters</button>
+    <button type="button" class="desk-link" id="howBtn">How it opens</button>
+  </nav>
+
+  <!-- Shared SVG definitions from Waxfold design system -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="waxg" cx="38%" cy="34%" r="75%">
+        <stop offset="0" stop-color="#C2414A" />
+        <stop offset=".45" stop-color="#9B1C23" />
+        <stop offset="1" stop-color="#5E0F14" />
+      </radialGradient>
+      <radialGradient id="waxin" cx="60%" cy="64%" r="70%">
+        <stop offset="0" stop-color="#A3232A" />
+        <stop offset="1" stop-color="#6E1219" />
+      </radialGradient>
+      <filter id="paperN" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" />
+        <feColorMatrix values="0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .22 0 0 0 .09 0" />
+        <feComposite in2="SourceGraphic" operator="in" />
+      </filter>
+      <filter id="inkbleed">
+        <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="1" seed="9" result="t" />
+        <feDisplacementMap in="SourceGraphic" in2="t" scale="1.2" />
+      </filter>
+      <pattern id="laid" width="8" height="4" patternUnits="userSpaceOnUse">
+        <rect width="8" height="1" fill="rgba(120,100,70,.06)" />
+      </pattern>
+      <clipPath id="blob">
+        <path d="M60 6c9 0 13 5 20 6s14 1 18 8-1 12 3 19 9 10 8 19-7 11-8 18 4 13-2 19-13 3-19 7-9 12-19 12-12-8-20-10-15 1-19-6 1-13-3-20-10-10-9-19 7-12 9-19-3-14 3-19 13-2 19-6 7-9 19-9z" />
+      </clipPath>
+      <clipPath id="halfL">
+        <path d="M0 0H58L64 30 54 52 66 74 56 96 62 120H0Z" />
+      </clipPath>
+      <clipPath id="halfR">
+        <path d="M58 0H120V120H62L56 96 66 74 54 52 64 30Z" />
+      </clipPath>
+      <g id="seal-shape">
+        <path d="M60 6c9 0 13 5 20 6s14 1 18 8-1 12 3 19 9 10 8 19-7 11-8 18 4 13-2 19-13 3-19 7-9 12-19 12-12-8-20-10-15 1-19-6 1-13-3-20-10-10-9-19 7-12 9-19-3-14 3-19 13-2 19-6 7-9 19-9z" fill="url(#waxg)" />
+        <circle cx="60" cy="60" r="34" fill="url(#waxin)" />
+        <circle cx="60" cy="60" r="34" fill="none" stroke="#C2414A" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="80 134" transform="rotate(200 60 60)" />
+        <circle cx="60" cy="60" r="34" fill="none" stroke="#3A080C" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="80 134" transform="rotate(20 60 60)" />
+        <path d="M40 48l10 26 10-20 10 20 10-26" fill="none" stroke="#4A0B10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M40 47l10 26 10-20 10 20 10-26" fill="none" stroke="#D0545C" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1 -1.2)" />
+      </g>
+    </defs>
+  </svg>
+
+  <main class="stage state-open" id="stage">
+    <div class="env-wrap">
+      <svg class="env" id="envSvg" viewBox="0 -190 580 610" aria-hidden="true">
+        <!-- Back body -->
+        <path d="M0 6 Q0 0 6 0 H574 Q580 0 580 6 V394 Q580 400 574 400 H6 Q0 400 0 394Z" fill="var(--envelope-fold)" />
+        <!-- Open flap (compose & unlocked) -->
+        <path class="flap-open" id="flapOpen" d="M2 2 L290 -176 L578 2Z" fill="var(--envelope)" stroke="var(--envelope-edge)" stroke-width="1" />
+        <!-- Torn open flap (broken_seal only) -->
+        <g class="flap-torn" id="flapTorn" display="none">
+          <path id="flapTornPath" d="M2 2 L290 -176 L578 2Z" fill="var(--envelope)" stroke="var(--envelope-edge)" stroke-width="1" />
+          <g transform="translate(248 -164) scale(.65)"><use href="#seal-shape" /></g>
+        </g>
+
+        <!-- Letter sheet -->
+        <g class="sheet" id="letterSheet">
+          <rect x="44" y="-128" width="492" height="470" fill="var(--paper)" />
+          <rect x="44" y="-128" width="492" height="470" fill="url(#laid)" />
+          <rect x="44" y="-128" width="492" height="470" fill="var(--paper)" filter="url(#paperN)" />
+          <line class="ruled" id="ruledLine" x1="84" x2="496" y1="-38" y2="-38" stroke="var(--ink-hair)" stroke-opacity=".45" />
+        </g>
+
+        <!-- Front pocket -->
+        <path d="M0 40 L290 238 L580 40 V394 Q580 400 574 400 H6 Q0 400 0 394Z" fill="var(--envelope)" />
+        <path d="M0 40 L290 238 L580 40" fill="none" stroke="var(--envelope-edge)" stroke-width="1" />
+        <path d="M0 400 L262 224 M580 400 L318 224" stroke="var(--envelope-edge)" stroke-opacity=".7" stroke-width="1" />
+        <rect x="0" y="40" width="580" height="360" fill="var(--envelope)" filter="url(#paperN)" style="mix-blend-mode:multiply" opacity=".6" />
+
+        <!-- Closed flap (sealed state) -->
+        <g class="closed" id="flapClosed" display="none">
+          <path d="M0 4 L290 236 L580 4 Q580 0 574 0 H6 Q0 0 0 4Z" fill="var(--envelope)" stroke="var(--envelope-edge)" />
+          <path d="M6 6 L290 238 L574 6" fill="none" stroke="rgba(60,45,30,.12)" stroke-width="1.5" transform="translate(0 1.5)" />
+        </g>
+
+        <!-- Wax seal (sealed state) -->
+        <g class="seal seal-group" id="sealedWax" transform="translate(240 186)" display="none">
+          <use href="#seal-shape" width="100" height="100" transform="scale(.8333)" />
+          <g class="cracks" id="sealedCracks" transform="scale(.8333)" clip-path="url(#blob)"></g>
+        </g>
+
+        <!-- Split wax halves (opened state) -->
+        <g class="halves" id="waxHalves" display="none" transform="translate(240 186) scale(.8333)">
+          <g clip-path="url(#halfL)" transform="translate(-14 6) rotate(-8 30 60)">
+            <use href="#seal-shape" />
+            <g class="cracksL" id="cracksL" clip-path="url(#blob)"></g>
+          </g>
+          <g clip-path="url(#halfR)" transform="translate(14 6) rotate(8 90 60)">
+            <use href="#seal-shape" />
+            <g class="cracksR" id="cracksR" clip-path="url(#blob)"></g>
+          </g>
+        </g>
+
+        <!-- Postmark: linear ledger postmark -->
+        <g class="pm" id="pmLinear" display="none" filter="url(#inkbleed)" opacity=".86">
+          <text class="postmark-text" x="290" y="326" text-anchor="middle">Sealed at ledger <tspan class="pm-num" id="pmN">...</tspan></text>
+          <text class="postmark-text" x="290" y="360" text-anchor="middle" id="pmTargetLine">Opens at ledger <tspan class="pm-num" id="pmM">...</tspan></text>
+        </g>
+
+        <!-- Postmark: circular Pi lockup postmark (-12 deg) -->
+        <g class="pm" id="pmLockup" display="none" filter="url(#inkbleed)" opacity=".84" transform="translate(466 322) rotate(-12)">
+          <circle r="48" fill="none" stroke="var(--ink)" stroke-width="1.2" />
+          <circle r="38" fill="none" stroke="var(--ink)" stroke-width="0.6" />
+          <path id="lockupArc" d="M-42 0 A42 42 0 1 1 42 0" fill="none" />
+          <text class="postmark-text" style="font-size:10.5px">
+            <textPath href="#lockupArc" startOffset="50%" text-anchor="middle">opens when your Pi unlocks</textPath>
+          </text>
+          <text class="pm-num" y="6" text-anchor="middle" style="font-size:14px" id="pmLockupDate">14 Mar 2027</text>
+          <text class="postmark-text" y="22" text-anchor="middle" style="font-size:9.5px" id="pmLockupExtra"></text>
+        </g>
+      </svg>
+
+      <!-- Compose input -->
+      <input
+        class="line"
+        id="line"
+        maxlength="140"
+        placeholder="Dear me, on the day my Pi unlocks,"
+        aria-label="One line to your future self"
+        autocomplete="off"
+      />
+
+      <!-- Optional tucked photo preview -->
+      <div class="draft-photo" id="draftPhoto" hidden>
+        <img id="draftPhotoImg" alt="Enclosed photo preview" />
+        <button type="button" id="removePhotoBtn">remove</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+
+      <!-- Single primary action: Hold to seal -->
+      <div class="hold" id="holdWrap">
+        <button type="button" id="sealBtn" aria-label="Hold to seal">
+          <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#seal-shape" /></svg>
+        </button>
+        <span id="holdLabel">Hold to seal</span>
+      </div>
+
+      <!-- Opened / broken letter content -->
+      <div class="letter" id="letter">
+        <p class="body" id="letterBody"></p>
+        <div class="opened-photo" id="openedPhoto" hidden>
+          <img id="openedPhotoImg" alt="Enclosed keepsake" />
+        </div>
+        <div class="rule"></div>
+        <p class="proof" id="letterProof"></p>
+        <p class="tear-line" id="letterTearLine" hidden></p>
+        <p class="colophon" id="letterColophon">
+          This envelope is paper, not a vault. You can tear it open early, and the tear stays on it for good. Your letter never leaves this computer; Waxfold only reads public ledger numbers from Pi Mainnet. Measured: 0 bytes of your letter sent over the network.
+        </p>
+      </div>
+    </div>
+
+    <!-- Live Pi Mainnet ledger line -->
+    <p class="ledger" id="ledgerLine">
+      <span class="tick waiting" id="ledgerDot"></span><span id="ledgerText">Waiting for the next Pi Mainnet ledger...</span>
+    </p>
+
+    <!-- In-place lockup lookup (replaces ledger line when opened; not a card) -->
+    <div class="inline-cond" id="lockupBar" hidden>
+      <div class="inline-input-row">
+        <input
+          type="text"
+          class="inline-input"
+          id="lockupKeyInput"
+          placeholder="Your Pi wallet address, starting with G"
+          aria-label="Pi Mainnet public wallet address starting with G"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="desk-link" id="lockupLookupBtn">Look up</button>
+        <button type="button" class="desk-link" id="lockupCancelBtn">Cancel</button>
+      </div>
+      <p class="inline-msg" id="lockupMsg"></p>
+    </div>
+
+    <!-- In-place custom date/ledger picker -->
+    <div class="inline-cond" id="dateBar" hidden>
+      <div class="inline-input-row">
+        <input
+          type="datetime-local"
+          class="inline-input"
+          id="dateInput"
+          aria-label="Unlock UTC date and time"
+        />
+        <button type="button" class="desk-link" id="dateApplyBtn">Use date</button>
+        <button type="button" class="desk-link" id="dateCancelBtn">Cancel</button>
+      </div>
+      <p class="inline-msg" id="dateMsg">Evaluated against real Pi Mainnet Horizon ledger close times.</p>
+    </div>
+
+    <!-- Quiet text links under envelope -->
+    <p class="sub" id="subLine"></p>
+    <p class="desk-notice" id="deskNotice" aria-live="polite"></p>
+  </main>
+
+  <!-- Live-cracking sample envelope at bottom-right (-6 deg) -->
+  <aside class="sample" id="sampleAside" aria-label="A sample envelope opening in one minute">
+    <svg class="env" viewBox="0 0 580 400" aria-hidden="true">
+      <path d="M0 6 Q0 0 6 0 H574 Q580 0 580 6 V394 Q580 400 574 400 H6 Q0 400 0 394Z" fill="var(--envelope)" />
+      <rect width="580" height="400" fill="var(--envelope)" filter="url(#paperN)" opacity=".7" />
+      <path d="M0 4 L290 236 L580 4" fill="none" stroke="var(--envelope-edge)" />
+      <path d="M0 400 L262 224 M580 400 L318 224" stroke="var(--envelope-edge)" stroke-opacity=".7" />
+      <g filter="url(#inkbleed)" opacity=".8" transform="translate(470 82)">
+        <circle r="52" fill="none" stroke="var(--ink)" stroke-width="2" />
+        <circle r="40" fill="none" stroke="var(--ink)" stroke-width="1.2" />
+        <path id="pmArc" d="M-46 0 A46 46 0 0 1 46 0" fill="none" />
+        <text class="postmark-text" style="font-size:12px">
+          <textPath href="#pmArc" startOffset="50%" text-anchor="middle">opens at ledger</textPath>
+        </text>
+        <text class="pm-num" y="10" text-anchor="middle" style="font-size:15px" id="sampleM">...</text>
+        <g stroke="var(--ink)" stroke-width="1.6" fill="none">
+          <path d="M-70 -18 q10 -6 20 0 t20 0 t20 0" />
+        </g>
+      </g>
+      <g transform="translate(240 186)">
+        <use href="#seal-shape" width="100" height="100" transform="scale(.8333)" />
+        <g class="cracks" id="sampleCracks" transform="scale(.8333)" clip-path="url(#blob)"></g>
+      </g>
+    </svg>
+  </aside>
+  <p class="sample-note" id="sampleNote">Someone sealed this a minute ago. It opens in <span id="sampleLeft">6</span> ledgers.</p>
+
+  <!-- Modal 1: How it opens (paper sheet, max 560px) -->
+  <div class="sheet-backdrop" id="howModal" hidden>
+    <div class="paper-dialog" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+      <h2 id="howTitle">How Waxfold opens</h2>
+      <p>Write one line. Hold the seal for two seconds. Waxfold notes the ledger Pi Mainnet just closed and picks the one twelve ledgers later.</p>
+      <p>Every time a ledger closes, the wax cracks once. On the twelfth, the seal splits and the letter comes out. Nobody can make it come sooner, including you, unless you tear it.</p>
+      <p>You can tear it. It's paper. The tear stays on the envelope for good, with the ledger you tore it at.</p>
+      <p class="soft">Pairing a phone via SoloHost Remote? Open <a class="paper-link" href="/drop">/drop</a> on your phone to slip a photo and one line into this envelope over plain HTTP.</p>
+      <div class="dialog-actions">
+        <button type="button" class="paper-link" data-close="howModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Tear it open early (exact §5.5 copy + 2 controls only) -->
+  <div class="sheet-backdrop" id="tearModal" hidden>
+    <div class="paper-dialog" role="dialog" aria-modal="true" aria-labelledby="tearTitle">
+      <h2 id="tearTitle">Tear it open now?</h2>
+      <p>Tear it open now? The tear stays on this envelope, with the ledger you tore it at.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-wax" id="confirmTearBtn">Tear it open</button>
+        <button type="button" class="paper-link" data-close="tearModal">Keep it sealed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Optional on-chain memo anchor verification -->
+  <div class="sheet-backdrop" id="anchorModal" hidden>
+    <div class="paper-dialog" role="dialog" aria-modal="true" aria-labelledby="anchorTitle">
+      <h2 id="anchorTitle">Optional on-chain seal upper bound</h2>
+      <p>If you include <code id="anchorMemoTag">WF:...</code> in the text memo of any ordinary Pi Wallet transfer, Waxfold can confirm the ledger that carried it, proving your letter existed between your sealing ledger and that transaction.</p>
+      <p class="soft">This step is completely optional. Your envelope seals, unlocks, and verifies offline without it.</p>
+      <input
+        type="text"
+        class="paper-input"
+        id="anchorKeyInput"
+        placeholder="Your Pi wallet address, starting with G"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <p class="paper-warn" id="anchorWarn" hidden></p>
+      <p class="soft" id="anchorStatus"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-wax" id="verifyAnchorBtn">Check Mainnet memo</button>
+        <button type="button" class="paper-link" data-close="anchorModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Local vault letters drawer -->
+  <div class="sheet-backdrop" id="lettersModal" hidden>
+    <div class="paper-dialog" role="dialog" aria-modal="true" aria-labelledby="lettersTitle">
+      <h2 id="lettersTitle">Your envelopes on this computer</h2>
+      <ul class="letters-list" id="lettersList"></ul>
+      <div class="dialog-actions">
+        <button type="button" class="paper-link" id="newEnvelopeBtn">Start a fresh envelope</button>
+        <button type="button" class="paper-link" data-close="lettersModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
