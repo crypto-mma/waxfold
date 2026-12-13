@@ -1,11 +1,16 @@
 const SECRET_SEED_EXACT_RE = /^S[A-Z2-7]{55}$/i;
 const SECRET_SEED_EMBEDDED_RE = /(?:^|[^A-Z0-9])S[A-Z2-7]{55}(?:$|[^A-Z0-9])/i;
+const SECRET_SEED_ANYWHERE_RE = /S[A-Z2-7]{55}/i;
 const PUBLIC_KEY_RE = /^G[A-Z2-7]{55}$/;
+const CLAIMABLE_BALANCE_ID_RE = /^[0-9a-f]{72}$/i;
+const LOCKUP_AMOUNT_RE = /^\d+(?:\.\d{1,7})?$/;
+const SAFE_FILENAME_RE = /^[a-zA-Z0-9_][a-zA-Z0-9._ -]{0,127}$/;
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_TITLE_CHARS = 140;
 export const MAX_BODY_CHARS = 20000;
 export const MAX_DROP_NOTE_CHARS = 2000;
+export const MAX_FILENAME_CHARS = 128;
 
 export const ALLOWED_IMAGE_MIMES = new Set([
   'image/jpeg',
@@ -48,6 +53,88 @@ export function assertValidPublicKey(value) {
     const err = new Error('Public key must be a 56-character Pi Mainnet address starting with G.');
     err.statusCode = 400;
     err.code = 'INVALID_PUBLIC_KEY';
+    throw err;
+  }
+  return trimmed;
+}
+
+export function assertValidClaimableBalanceId(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') {
+    const err = new Error('Claimable balance ID must be a 72-character hexadecimal string.');
+    err.statusCode = 400;
+    err.code = 'INVALID_CLAIMABLE_BALANCE_ID';
+    throw err;
+  }
+  const trimmed = value.trim();
+  assertNoSecretSeed(trimmed, 'claimableBalanceId');
+  if (SECRET_SEED_ANYWHERE_RE.test(trimmed)) {
+    const err = new Error('Secret keys starting with S (56 characters) are never accepted in claimableBalanceId.');
+    err.statusCode = 400;
+    err.code = 'SECRET_KEY_REJECTED';
+    throw err;
+  }
+  if (!CLAIMABLE_BALANCE_ID_RE.test(trimmed)) {
+    const err = new Error('Claimable balance ID must be a 72-character hexadecimal Horizon ID.');
+    err.statusCode = 400;
+    err.code = 'INVALID_CLAIMABLE_BALANCE_ID';
+    throw err;
+  }
+  return trimmed.toLowerCase();
+}
+
+export function assertValidLockupAmount(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    const err = new Error('Lockup amount must be a positive decimal string.');
+    err.statusCode = 400;
+    err.code = 'INVALID_LOCKUP_AMOUNT';
+    throw err;
+  }
+  const trimmed = String(value).trim();
+  assertNoSecretSeed(trimmed, 'lockupAmount');
+  if (SECRET_SEED_ANYWHERE_RE.test(trimmed)) {
+    const err = new Error('Secret keys starting with S (56 characters) are never accepted in lockupAmount.');
+    err.statusCode = 400;
+    err.code = 'SECRET_KEY_REJECTED';
+    throw err;
+  }
+  if (!LOCKUP_AMOUNT_RE.test(trimmed) || !(Number(trimmed) > 0)) {
+    const err = new Error('Lockup amount must be a positive decimal number with up to 7 decimal places.');
+    err.statusCode = 400;
+    err.code = 'INVALID_LOCKUP_AMOUNT';
+    throw err;
+  }
+  return trimmed;
+}
+
+export function assertValidPhotoFilename(value) {
+  if (value === undefined || value === null || value === '') return 'attachment';
+  if (typeof value !== 'string') {
+    const err = new Error('Photo filename must be a plain string.');
+    err.statusCode = 400;
+    err.code = 'INVALID_PHOTO_FILENAME';
+    throw err;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return 'attachment';
+  assertNoSecretSeed(trimmed, 'photo.filename');
+  if (SECRET_SEED_ANYWHERE_RE.test(trimmed)) {
+    const err = new Error('Secret keys starting with S (56 characters) are never accepted in photo.filename.');
+    err.statusCode = 400;
+    err.code = 'SECRET_KEY_REJECTED';
+    throw err;
+  }
+  if (
+    trimmed.length > MAX_FILENAME_CHARS ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..') ||
+    !SAFE_FILENAME_RE.test(trimmed)
+  ) {
+    const err = new Error('Photo filename must be a safe basename (max 128 chars, no path separators).');
+    err.statusCode = 400;
+    err.code = 'INVALID_PHOTO_FILENAME';
     throw err;
   }
   return trimmed;
@@ -105,6 +192,7 @@ export function validatePhotoInput(photo) {
     err.code = 'INVALID_PHOTO';
     throw err;
   }
+  const validatedFilename = assertValidPhotoFilename(photo.filename);
   const declaredMime = String(photo.mimeType || '').toLowerCase().trim();
   if (!ALLOWED_IMAGE_MIMES.has(declaredMime)) {
     const err = new Error('Only JPEG, PNG, WebP, or GIF images are allowed.');
@@ -137,14 +225,10 @@ export function validatePhotoInput(photo) {
     err.code = 'INVALID_IMAGE_BYTES';
     throw err;
   }
-  const filename = String(photo.filename || 'attachment')
-    .replace(/[^a-zA-Z0-9._-]/g, '_')
-    .slice(0, 80);
-
   return {
     mimeType: detectedMime,
     dataBase64: bytes.toString('base64'),
-    filename: filename || 'attachment',
+    filename: validatedFilename,
     sizeBytes: bytes.length,
   };
 }

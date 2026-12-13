@@ -3,7 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderOfflineExportHtml } from './export-html.mjs';
-import { assertNoSecretSeed, assertValidPublicKey } from './guard.mjs';
+import { assertNoSecretSeed, assertValidPhotoFilename, assertValidPublicKey } from './guard.mjs';
 import { HorizonClock } from './horizon.mjs';
 import { PreviewSessionStore, WaxfoldVault } from './vault.mjs';
 
@@ -20,7 +20,12 @@ function parseCookies(headerValue) {
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) out[key] = decodeURIComponent(val);
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      // Ignore malformed percent-encoding so callers gracefully fall back to a fresh session
+    }
   }
   return out;
 }
@@ -29,20 +34,47 @@ function readRawBody(req, maxBytes = MAX_REQUEST_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
+    let tooLarge = false;
+    let settled = false;
+    const hardDrainCap = maxBytes * 8;
+
+    function rejectTooLarge() {
+      if (settled) return;
+      settled = true;
+      const err = new Error('Request payload too large.');
+      err.statusCode = 413;
+      err.code = 'PAYLOAD_TOO_LARGE';
+      reject(err);
+    }
+
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > maxBytes) {
-        const err = new Error('Request payload too large.');
-        err.statusCode = 413;
-        err.code = 'PAYLOAD_TOO_LARGE';
-        reject(err);
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
+        if (total > hardDrainCap) {
+          rejectTooLarge();
+        }
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) {
+        chunks.push(chunk);
+      }
     });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
+    req.on('end', () => {
+      if (settled) return;
+      if (tooLarge) {
+        rejectTooLarge();
+        return;
+      }
+      settled = true;
+      resolve(Buffer.concat(chunks));
+    });
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -398,6 +430,21 @@ export function createWaxfoldApp({
       }
 
       // SoloHost Remote plain-HTTP /drop endpoints
+      if (
+        isReadonlyPreview &&
+        method !== 'GET' &&
+        method !== 'HEAD' &&
+        (pathname === '/api/drop' || pathname === '/api/drops' || pathname.startsWith('/api/drops/'))
+      ) {
+        sendJson(
+          res,
+          403,
+          { error: 'Drop endpoints are disabled in public preview mode.', code: 'PUBLIC_PREVIEW_READONLY' },
+          config
+        );
+        return;
+      }
+
       if (method === 'GET' && pathname === '/api/drops') {
         const { vault } = resolveVault(req, res);
         sendJson(res, 200, { drops: vault.listDrops() }, config);
@@ -426,6 +473,9 @@ export function createWaxfoldApp({
           photo = body.photo || null;
         }
         assertNoSecretSeed(note, 'drop note');
+        if (photo && typeof photo === 'object' && photo.filename !== undefined) {
+          assertValidPhotoFilename(photo.filename);
+        }
         const createdDrop = vault.addDrop({ note, photo, source: 'remote-drop' });
         sendJson(res, 201, { drop: createdDrop }, config);
         return;
@@ -457,7 +507,8 @@ export function createWaxfoldApp({
       // Never leak secret seeds into server logs or responses
       const safeMessage =
         status >= 500 ? 'Internal server error.' : String(err?.message || 'Request failed.');
-      sendJson(res, status, { error: safeMessage, code }, config);
+      const extraHeaders = status === 413 ? { Connection: 'close' } : {};
+      sendJson(res, status, { error: safeMessage, code }, config, extraHeaders);
     }
   });
 

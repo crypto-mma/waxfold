@@ -605,12 +605,21 @@
         els.lockupMsg.textContent = data.error || 'Could not read lockups from Pi Mainnet.';
         return;
       }
-      const futureLockups = (data.lockups || []).filter((l) => !l.isPast);
-      const chosen = futureLockups[0] || (data.lockups || [])[0];
+      const cutoffMs = state.clock.latestLedger?.closedAtMs ?? Date.now();
+      const allLockups = Array.isArray(data.lockups) ? data.lockups : [];
+      const futureLockups = allLockups
+        .filter((l) => {
+          const ms = Number.isFinite(Number(l.unlockAtMs)) ? Number(l.unlockAtMs) : Date.parse(l.unlockAt || '');
+          return !l.isPast && Number.isFinite(ms) && ms > cutoffMs;
+        })
+        .sort((a, b) => Date.parse(a.unlockAt) - Date.parse(b.unlockAt));
+      const chosen = futureLockups[0] || null;
       if (!chosen) {
         els.lockupMsg.className = 'inline-msg';
         els.lockupMsg.textContent =
-          'No locked Pi found for this address. You can still seal it for twelve ledgers.';
+          allLockups.length > 0
+            ? 'No future lockup was found for this address (existing lockups have already passed). You can still seal it for twelve ledgers.'
+            : 'No future lockup was found for this address. You can still seal it for twelve ledgers.';
         return;
       }
       state.conditionMode = 'lockup';

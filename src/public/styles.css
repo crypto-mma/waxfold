@@ -64,16 +64,18 @@
 }
 
 html, body {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
+  min-height: 100vh;
   background: var(--desk);
   color: var(--ink);
   font: 400 18px/1.55 var(--serif);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
 }
 
@@ -503,7 +505,7 @@ body::before {
 
 /* Bottom-right cracking sample envelope */
 .sample {
-  position: absolute;
+  position: fixed;
   right: 48px;
   bottom: -64px;
   width: 380px;
@@ -516,7 +518,7 @@ body::before {
   filter: var(--sample-shadow);
 }
 .sample-note {
-  position: absolute;
+  position: fixed;
   right: 452px;
   bottom: 36px;
   font-size: 14px;
@@ -757,6 +759,97 @@ body::before {
   }
   .paper-dialog {
     padding: 26px 22px 24px;
+  }
+}
+
+/* Short viewport / Electron iframe height (e.g. 960x600) */
+@media (max-height: 760px) {
+  .mark {
+    left: 24px;
+    top: 18px;
+    font-size: 17px;
+  }
+  .top-links {
+    right: 24px;
+    top: 20px;
+    gap: 16px;
+  }
+  .stage {
+    top: 50%;
+    width: min(430px, calc(100vw - 32px), calc((100vh - 115px) * 580 / 610));
+  }
+  .stage.state-opened,
+  .stage.state-broken {
+    top: 50%;
+    width: min(370px, calc(100vw - 32px), calc((100vh - 115px) * 580 / 720));
+  }
+  .line {
+    font-size: 20px;
+  }
+  .hold button {
+    width: 66px;
+    height: 66px;
+  }
+  .hold span {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .ledger {
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .inline-cond {
+    margin-top: 14px;
+  }
+  .sub {
+    margin-top: 6px;
+    font-size: 13px;
+    column-gap: 12px;
+  }
+  .desk-notice {
+    margin-top: 4px;
+    font-size: 12.5px;
+    min-height: 16px;
+  }
+  .sample {
+    width: 220px;
+    right: 18px;
+    bottom: -52px;
+  }
+  .sample-note {
+    left: 24px;
+    right: auto;
+    bottom: 22px;
+    width: 175px;
+    text-align: left;
+    font-size: 12.5px;
+  }
+  .letter p.body {
+    font-size: 19px;
+  }
+  .letter .proof {
+    font-size: 13px;
+  }
+  .colophon {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-height: 520px) {
+  .stage,
+  .stage.state-opened,
+  .stage.state-broken {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    margin: 56px auto 24px;
+    width: min(400px, calc(100vw - 32px));
+  }
+  .sample,
+  .sample-note {
+    display: none;
   }
 }
 

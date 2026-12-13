@@ -26,8 +26,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function escapeScriptJson(str) {
-  return String(str ?? '').replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+function encodeCanonicalBase64(str) {
+  return Buffer.from(String(str ?? ''), 'utf8').toString('base64');
 }
 
 function formatNum(n) {
@@ -83,7 +83,7 @@ export function renderOfflineExportHtml(letterExport) {
         )};base64,${escapeHtml(letterExport.content.photo.dataBase64)}" alt="Enclosed keepsake" /></figure>`
       : '';
 
-  const embeddedCanonical = escapeScriptJson(letterExport.canonicalJsonString);
+  const embeddedCanonicalBase64 = encodeCanonicalBase64(letterExport.canonicalJsonString);
 
   const fontFaceCss =
     (fonts.normal
@@ -262,8 +262,8 @@ body{
         }
       </svg>
 
-      ${displayTitle && displayTitle !== 'Untitled Letter' ? `<p class="letter-title">${escapeHtml(displayTitle)}</p>` : ''}
-      <p class="letter-body">${escapeHtml(bodyText)}</p>
+      ${displayTitle && displayTitle !== 'Untitled Letter' ? `<p class="letter-title" id="letter-title">${escapeHtml(displayTitle)}</p>` : ''}
+      <p class="letter-body" id="letter-body">${escapeHtml(bodyText)}</p>
       ${photoHtml}
 
       <div class="rule"></div>
@@ -291,20 +291,71 @@ body{
     <p class="desk-foot">Single-file offline Waxfold archive. Zero external requests.</p>
   </main>
 
-  <script id="waxfold-canonical-payload" type="application/json">${embeddedCanonical}</script>
+  <script id="waxfold-canonical-payload" type="text/plain">${embeddedCanonicalBase64}</script>
   <script>
     (function () {
       var seed = ${JSON.stringify(crackSeed)};
       function rng(s){var x=s>>>0;return function(){x=Math.imul(x^x>>>15,1|x)+0x6D2B79F5|0;return((x^x>>>7)>>>0)/4294967296;};}
       function cracks(s,n){var r=rng(s),out=[];for(var i=0;i<n;i++){var a=(i/n)*Math.PI*2*1.618+r()*0.6;var x=60+Math.cos(a)*(6+r()*10),y=60+Math.sin(a)*(6+r()*10);var d='M'+x.toFixed(1)+' '+y.toFixed(1);var len=3+Math.floor(r()*3);for(var k=0;k<len;k++){var aa=a+(r()-.5)*0.9;var step=8+r()*9;x+=Math.cos(aa)*step;y+=Math.sin(aa)*step;d+=' L'+x.toFixed(1)+' '+y.toFixed(1);}out.push(d);}return out;}
-      var crackMarkup = cracks(seed, 12).map(function(d){return '<path d="'+d+'" fill="none" stroke="#3A080C" stroke-width="1.5" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#D0545C" stroke-opacity=".5" stroke-width=".6" transform="translate(.9 .7)"/>';}).join('');
-      var cl = document.getElementById('cracksL'); if (cl) cl.innerHTML = crackMarkup;
-      var cr = document.getElementById('cracksR'); if (cr) cr.innerHTML = crackMarkup;
-      var cw = document.getElementById('cracksWhole'); if (cw) cw.innerHTML = cracks(seed, ${isBroken ? 4 : 6}).map(function(d){return '<path d="'+d+'" fill="none" stroke="#3A080C" stroke-width="1.5" stroke-linejoin="round"/>';}).join('');
+      function appendCrackPaths(group, paths, withHighlight) {
+        if (!group) return;
+        var ns = group.namespaceURI;
+        while (group.firstChild) group.removeChild(group.firstChild);
+        for (var i = 0; i < paths.length; i += 1) {
+          var p1 = document.createElementNS(ns, 'path');
+          p1.setAttribute('d', paths[i]);
+          p1.setAttribute('fill', 'none');
+          p1.setAttribute('stroke', '#3A080C');
+          p1.setAttribute('stroke-width', '1.5');
+          p1.setAttribute('stroke-linejoin', 'round');
+          group.appendChild(p1);
+          if (withHighlight) {
+            var p2 = document.createElementNS(ns, 'path');
+            p2.setAttribute('d', paths[i]);
+            p2.setAttribute('fill', 'none');
+            p2.setAttribute('stroke', '#D0545C');
+            p2.setAttribute('stroke-opacity', '.5');
+            p2.setAttribute('stroke-width', '.6');
+            p2.setAttribute('transform', 'translate(.9 .7)');
+            group.appendChild(p2);
+          }
+        }
+      }
+      var splitCracks = cracks(seed, 12);
+      appendCrackPaths(document.getElementById('cracksL'), splitCracks, true);
+      appendCrackPaths(document.getElementById('cracksR'), splitCracks, true);
+      appendCrackPaths(document.getElementById('cracksWhole'), cracks(seed, ${isBroken ? 4 : 6}), false);
+
+      function base64ToBytes(b64) {
+        var bin = atob(String(b64 || '').replace(/\\s+/g, ''));
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i += 1) {
+          out[i] = bin.charCodeAt(i);
+        }
+        return out;
+      }
 
       var expected = ${JSON.stringify(expectedHash)};
-      var originalPayload = document.getElementById('waxfold-canonical-payload').textContent;
-      var activePayload = originalPayload;
+      var payloadB64 = document.getElementById('waxfold-canonical-payload').textContent;
+      var originalBytes = base64ToBytes(payloadB64);
+      var activeBytes = originalBytes.slice();
+
+      try {
+        var decodedText = new TextDecoder('utf-8').decode(originalBytes);
+        var parsedPayload = JSON.parse(decodedText);
+        if (parsedPayload && parsedPayload.schema === 'waxfold-letter-v1') {
+          var titleEl = document.getElementById('letter-title');
+          if (titleEl && typeof parsedPayload.title === 'string') {
+            titleEl.textContent = parsedPayload.title;
+          }
+          var bodyEl = document.getElementById('letter-body');
+          if (bodyEl && typeof parsedPayload.body === 'string') {
+            bodyEl.textContent = parsedPayload.body;
+          }
+        }
+      } catch (e) {
+        // Fallback to server-escaped textContent
+      }
 
       var statusEl = document.getElementById('verify-status');
       var computedEl = document.getElementById('computed-hash');
@@ -312,8 +363,7 @@ body{
       var btnTamper = document.getElementById('btn-tamper');
       var btnRestore = document.getElementById('btn-restore');
 
-      async function sha256Hex(text) {
-        var bytes = new TextEncoder().encode(text);
+      async function sha256HexBytes(bytes) {
         var digest = await crypto.subtle.digest('SHA-256', bytes);
         return Array.from(new Uint8Array(digest))
           .map(function (b) { return b.toString(16).padStart(2, '0'); })
@@ -322,7 +372,7 @@ body{
 
       async function runVerify() {
         try {
-          var actual = await sha256Hex(activePayload);
+          var actual = await sha256HexBytes(activeBytes);
           computedEl.textContent = 'Computed sha-256: ' + actual;
           if (actual === expected) {
             statusEl.textContent = 'Checked just now: not a word changed.';
@@ -339,16 +389,15 @@ body{
 
       btnVerify.addEventListener('click', runVerify);
       btnTamper.addEventListener('click', function () {
-        if (activePayload.length > 0) {
-          var last = activePayload.charCodeAt(activePayload.length - 1);
-          var flipped = String.fromCharCode(last === 125 ? 32 : 125);
-          activePayload = activePayload.slice(0, -1) + flipped;
+        activeBytes = originalBytes.slice();
+        if (activeBytes.length > 0) {
+          activeBytes[activeBytes.length - 1] = activeBytes[activeBytes.length - 1] ^ 0x01;
         }
         btnRestore.hidden = false;
         runVerify();
       });
       btnRestore.addEventListener('click', function () {
-        activePayload = originalPayload;
+        activeBytes = originalBytes.slice();
         btnRestore.hidden = true;
         runVerify();
       });

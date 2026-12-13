@@ -177,8 +177,8 @@ function main() {
       }
       var fastTxt = conditionMode === 'demo_30s' ? 'Switch to 12 ledgers (60s)' : 'Try 6 ledgers (30s)';
       els.subLine.innerHTML = lockupSelection
-        ? 'Opens on lockup ' + fmtDate(lockupSelection.unlockAt) + ' <span class="sep">&middot;</span><button type="button" id="actReset">Use 12 ledgers</button>'
-        : '<button type="button" id="actLockup">Open it on my lockup date instead</button><span class="sep">&middot;</span><button type="button" id="actFast">' + fastTxt + '</button>';
+        ? 'Opens on lockup ' + fmtDate(lockupSelection.unlockAt) + ' <span class="sep">&middot;</span> <button type="button" id="actReset">Use 12 ledgers</button>'
+        : '<button type="button" id="actLockup">Open it on my lockup date instead</button> <span class="sep">&middot;</span> <button type="button" id="actFast">' + fastTxt + '</button>';
       var bLock = document.getElementById('actLockup');
       if (bLock) bLock.onclick = function () { els.ledgerLine.hidden = true; els.lockupBar.hidden = false; els.lockupKeyInput.focus(); };
       var bFast = document.getElementById('actFast');
@@ -225,7 +225,7 @@ function main() {
         els.pmN.textContent = fmtNum(activeLetter.sealedLedger);
         els.pmTargetLine.innerHTML = 'Opens at ledger <tspan class="pm-num">' + fmtNum(activeLetter.targetLedger) + '</tspan>';
       }
-      els.subLine.innerHTML = leftText + '<span class="sep">&middot;</span><button type="button" id="actTear">Tear it open early</button>';
+      els.subLine.innerHTML = leftText + ' <span class="sep">&middot;</span> <button type="button" id="actTear">Tear it open early</button>';
       document.getElementById('actTear').onclick = function () { els.tearModal.hidden = false; };
     } else {
       var isBroken = mode === 'broken';
@@ -392,6 +392,47 @@ function main() {
   guardSeedInput(els.line, null);
   guardSeedInput(els.lockupKeyInput, els.lockupMsg);
 
+  function parsePredicateUnlockMs(pred) {
+    if (!pred || typeof pred !== 'object') return null;
+    if (pred.not && typeof pred.not === 'object') {
+      var inner = pred.not;
+      if (typeof inner.abs_before === 'string') {
+        var ms1 = Date.parse(inner.abs_before);
+        if (Number.isFinite(ms1)) return ms1;
+      }
+      if (inner.abs_before_epoch != null) {
+        var sec1 = Number(inner.abs_before_epoch);
+        if (Number.isFinite(sec1) && sec1 > 0) return sec1 * 1000;
+      }
+      return parsePredicateUnlockMs(inner);
+    }
+    if (typeof pred.abs_before === 'string') {
+      var ms2 = Date.parse(pred.abs_before);
+      if (Number.isFinite(ms2)) return ms2;
+    }
+    if (pred.abs_before_epoch != null) {
+      var sec2 = Number(pred.abs_before_epoch);
+      if (Number.isFinite(sec2) && sec2 > 0) return sec2 * 1000;
+    }
+    if (Array.isArray(pred.and)) {
+      var bestAnd = null;
+      for (var ai = 0; ai < pred.and.length; ai += 1) {
+        var ams = parsePredicateUnlockMs(pred.and[ai]);
+        if (ams != null && (bestAnd == null || ams > bestAnd)) bestAnd = ams;
+      }
+      return bestAnd;
+    }
+    if (Array.isArray(pred.or)) {
+      var bestOr = null;
+      for (var oi = 0; oi < pred.or.length; oi += 1) {
+        var oms = parsePredicateUnlockMs(pred.or[oi]);
+        if (oms != null && (bestOr == null || oms < bestOr)) bestOr = oms;
+      }
+      return bestOr;
+    }
+    return null;
+  }
+
   els.lockupCancelBtn.onclick = function () { els.lockupBar.hidden = true; els.ledgerLine.hidden = false; };
   els.lockupLookupBtn.onclick = async function () {
     var k = els.lockupKeyInput.value.trim().toUpperCase();
@@ -406,22 +447,37 @@ function main() {
       var res = await fetch(HORIZON + '/claimable_balances?claimant=' + encodeURIComponent(k) + '&limit=50');
       var data = await res.json();
       var recs = (data && data._embedded && data._embedded.records) || [];
-      var dates = [];
+      var cutoffMs = latestLedger && Number.isFinite(latestLedger.closedAtMs) ? latestLedger.closedAtMs : Date.now();
+      var futureMs = [];
+      var pastCount = 0;
       for (var i = 0; i < recs.length; i += 1) {
         if (recs[i].asset !== 'native') continue;
         var cs = recs[i].claimants || [];
         for (var j = 0; j < cs.length; j += 1) {
-          if (cs[j].destination === k && cs[j].predicate && cs[j].predicate.not && cs[j].predicate.not.abs_before) {
-            dates.push(cs[j].predicate.not.abs_before);
+          if (cs[j] && cs[j].destination === k) {
+            var unlockMs = parsePredicateUnlockMs(cs[j].predicate);
+            if (unlockMs != null && Number.isFinite(unlockMs)) {
+              if (unlockMs > cutoffMs) {
+                futureMs.push(unlockMs);
+              } else {
+                pastCount += 1;
+              }
+            }
           }
         }
       }
-      dates.sort();
-      if (!dates.length) {
-        els.lockupMsg.textContent = 'No locked Pi found for this address. You can still seal it for twelve ledgers.';
+      futureMs.sort(function (a, b) { return a - b; });
+      if (!futureMs.length) {
+        els.lockupMsg.textContent = pastCount > 0
+          ? 'No future lockup was found for this address (existing lockups have already passed). You can still seal it for twelve ledgers.'
+          : 'No future lockup was found for this address. You can still seal it for twelve ledgers.';
         return;
       }
-      lockupSelection = { publicKey: k, unlockAt: dates[0], extraCount: Math.max(0, dates.length - 1) };
+      lockupSelection = {
+        publicKey: k,
+        unlockAt: new Date(futureMs[0]).toISOString(),
+        extraCount: Math.max(0, futureMs.length - 1),
+      };
       els.lockupBar.hidden = true;
       els.ledgerLine.hidden = false;
       render();
@@ -443,9 +499,18 @@ function main() {
 
   const indexHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
   const standalone = indexHtml
+    .replace('<a class="mark" href="/" id="wordmarkLink">', '<a class="mark" href="#" id="wordmarkLink">')
+    .replace(
+      '<p class="soft">Pairing a phone via SoloHost Remote? Open <a class="paper-link" href="/drop">/drop</a> on your phone to slip a photo and one line into this envelope over plain HTTP.</p>',
+      '<p class="soft">Phone photo drop (/drop) is available only when running Waxfold locally on SoloHost Remote, not in this static browser preview.</p>'
+    )
     .replace('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />', '')
     .replace('<link rel="stylesheet" href="/styles.css" />', `<style>\n${styles}\n</style>`)
     .replace('<script src="/app.js"></script>', `<script>\n${staticAppJs}\n</script>`);
+
+  if (standalone.includes('href="/"') || standalone.includes('href="/drop"')) {
+    throw new Error('Static preview HTML still contains root-relative links (/ or /drop).');
+  }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const outPath = path.join(OUT_DIR, 'index.html');

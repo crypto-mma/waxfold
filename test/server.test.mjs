@@ -36,7 +36,7 @@ function makeMockFetch(sequenceRef) {
           _embedded: {
             records: [
               {
-                id: 'cb-test-1',
+                id: '00000000' + 'b'.repeat(64),
                 asset: 'native',
                 amount: '42.0000000',
                 sponsor: VALID_G_KEY,

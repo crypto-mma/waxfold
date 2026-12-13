@@ -6,6 +6,9 @@ import {
   MAX_DROP_NOTE_CHARS,
   MAX_TITLE_CHARS,
   assertNoSecretSeed,
+  assertValidClaimableBalanceId,
+  assertValidLockupAmount,
+  assertValidPhotoFilename,
   assertValidPublicKey,
   validatePhotoInput,
 } from './guard.mjs';
@@ -119,8 +122,9 @@ function atomicWriteJson(filePath, data) {
 }
 
 export class WaxfoldVault {
-  constructor({ dataDir = null, ephemeral = false } = {}) {
+  constructor({ dataDir = null, ephemeral = false, maxLetters = null } = {}) {
     this.ephemeral = Boolean(ephemeral);
+    this.maxLetters = Number.isInteger(maxLetters) && maxLetters > 0 ? maxLetters : null;
     this.dataDir = this.ephemeral ? null : path.resolve(dataDir || './data');
     this.lettersDir = this.ephemeral ? null : path.join(this.dataDir, LETTERS_DIRNAME);
     this.dropsDir = this.ephemeral ? null : path.join(this.dataDir, DROPS_DIRNAME);
@@ -311,9 +315,15 @@ export class WaxfoldVault {
         err.code = 'INVALID_LOCKUP_DATE';
         throw err;
       }
+      if (ms <= latestLedger.closedAtMs) {
+        const err = new Error('Lockup unlock timestamp must be later than the latest Pi Mainnet ledger close time.');
+        err.statusCode = 400;
+        err.code = 'PAST_LOCKUP_DATE';
+        throw err;
+      }
       const iso = new Date(ms).toISOString();
-      const claimableBalanceId = input.claimableBalanceId ? String(input.claimableBalanceId).slice(0, 128) : null;
-      const lockupAmount = input.lockupAmount ? String(input.lockupAmount).slice(0, 40) : null;
+      const claimableBalanceId = assertValidClaimableBalanceId(input.claimableBalanceId);
+      const lockupAmount = assertValidLockupAmount(input.lockupAmount);
       return {
         type: 'lockup',
         label: `Pi Lockup Release (${iso.slice(0, 10)})`,
@@ -340,6 +350,13 @@ export class WaxfoldVault {
       throw err;
     }
 
+    if (this.maxLetters != null && this._records.size >= this.maxLetters) {
+      const err = new Error(`Preview session limit reached (maximum ${this.maxLetters} letters per session).`);
+      err.statusCode = 429;
+      err.code = 'PREVIEW_SESSION_LIMIT';
+      throw err;
+    }
+
     const cleanTitle = String(title ?? '').trim();
     const cleanBody = String(body ?? '').trim();
 
@@ -347,6 +364,15 @@ export class WaxfoldVault {
     assertNoSecretSeed(cleanBody, 'body');
     if (unlockCondition?.publicKey) {
       assertNoSecretSeed(String(unlockCondition.publicKey), 'publicKey');
+    }
+    if (unlockCondition?.claimableBalanceId !== undefined && unlockCondition?.claimableBalanceId !== null && unlockCondition?.claimableBalanceId !== '') {
+      assertValidClaimableBalanceId(unlockCondition.claimableBalanceId);
+    }
+    if (unlockCondition?.lockupAmount !== undefined && unlockCondition?.lockupAmount !== null && unlockCondition?.lockupAmount !== '') {
+      assertValidLockupAmount(unlockCondition.lockupAmount);
+    }
+    if (photo && typeof photo === 'object' && photo.filename !== undefined) {
+      assertValidPhotoFilename(photo.filename);
     }
 
     if (cleanTitle.length > MAX_TITLE_CHARS) {
@@ -727,8 +753,9 @@ export class WaxfoldVault {
 }
 
 export class PreviewSessionStore {
-  constructor({ maxSessions = 200, ttlMs = 30 * 60 * 1000 } = {}) {
+  constructor({ maxSessions = 200, maxLettersPerSession = 10, ttlMs = 30 * 60 * 1000 } = {}) {
     this.maxSessions = maxSessions;
+    this.maxLettersPerSession = maxLettersPerSession;
     this.ttlMs = ttlMs;
     this._sessions = new Map();
   }
@@ -741,7 +768,7 @@ export class PreviewSessionStore {
 
     if (!entry) {
       sessionId = crypto.randomBytes(16).toString('hex');
-      const vault = new WaxfoldVault({ ephemeral: true });
+      const vault = new WaxfoldVault({ ephemeral: true, maxLetters: this.maxLettersPerSession });
       entry = {
         id: sessionId,
         vault,

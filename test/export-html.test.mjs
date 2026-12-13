@@ -43,17 +43,18 @@ test('single-file offline HTML export has zero external URLs and self-verifies S
   assert.ok(/simulate 1-byte tamper/i.test(unlockedHtml));
   assert.ok(unlockedHtml.includes('data:font/woff2;base64,'));
 
-  // Extract embedded canonical JSON and verify digest matches contentSha256
-  const match = /<script id="waxfold-canonical-payload" type="application\/json">([\s\S]*?)<\/script>/.exec(
+  // Extract embedded canonical Base64 payload and verify raw UTF-8 bytes digest matches contentSha256
+  const match = /<script id="waxfold-canonical-payload" type="text\/plain">([A-Za-z0-9+/=\s]+)<\/script>/.exec(
     unlockedHtml
   );
   assert.ok(match);
-  const embeddedJson = match[1];
-  const digest = crypto.createHash('sha256').update(embeddedJson, 'utf8').digest('hex');
+  const embeddedBytes = Buffer.from(match[1].trim(), 'base64');
+  const digest = crypto.createHash('sha256').update(embeddedBytes).digest('hex');
   assert.equal(digest, created.contentSha256);
 
   // 1-byte tamper must mismatch
-  const tampered = embeddedJson.slice(0, -1) + ' ';
-  const tamperedDigest = crypto.createHash('sha256').update(tampered, 'utf8').digest('hex');
+  const tamperedBytes = Buffer.from(embeddedBytes);
+  tamperedBytes[tamperedBytes.length - 1] ^= 0x01;
+  const tamperedDigest = crypto.createHash('sha256').update(tamperedBytes).digest('hex');
   assert.notEqual(tamperedDigest, created.contentSha256);
 });

@@ -124,7 +124,7 @@ test('unlocks date and lockup letters against Horizon ledger closed_at', () => {
         type: 'lockup',
         publicKey: 'G' + 'D'.repeat(55),
         unlockAt: '2026-12-13T15:05:00.000Z',
-        claimableBalanceId: 'cb-123',
+        claimableBalanceId: '00000000' + 'a'.repeat(64),
       },
     },
     l0
