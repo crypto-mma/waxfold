@@ -232,11 +232,18 @@ function runDeterministicLocalSuite() {
         const exp = vault.getLetterForExport(created.id);
         const html = renderOfflineExportHtml(exp);
         const hasExternal = /https?:\/\//i.test(html);
-        const match = /<script id="waxfold-canonical-payload" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
-        const origDigest = match ? crypto.createHash('sha256').update(match[1], 'utf8').digest('hex') : '';
-        const tamperedDigest = match
-          ? crypto.createHash('sha256').update(match[1].slice(0, -1) + ' ', 'utf8').digest('hex')
-          : '';
+        const match = /<script id="waxfold-canonical-payload" type="text\/plain">([A-Za-z0-9+/=\s]+)<\/script>/.exec(html);
+        const embeddedBytes = match ? Buffer.from(match[1].trim(), 'base64') : null;
+        const origDigest =
+          embeddedBytes && embeddedBytes.length > 0
+            ? crypto.createHash('sha256').update(embeddedBytes).digest('hex')
+            : '';
+        let tamperedDigest = '';
+        if (embeddedBytes && embeddedBytes.length > 0) {
+          const tamperedBytes = Buffer.from(embeddedBytes);
+          tamperedBytes[tamperedBytes.length - 1] ^= 0x01;
+          tamperedDigest = crypto.createHash('sha256').update(tamperedBytes).digest('hex');
+        }
         if (!hasExternal && origDigest === created.contentSha256 && tamperedDigest !== created.contentSha256) {
           passed += 1;
         } else {

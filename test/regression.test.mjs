@@ -619,3 +619,108 @@ test('regression 7: preview/index.html has no root-relative / or /drop links and
   assert.ok(html.includes('abs_before_epoch'));
   assert.ok(html.includes('unlockMs > cutoffMs'));
 });
+
+// Regression 8: Everyday Unicode/parentheses photo filenames accepted; S... seed & traversal still rejected
+test('regression 8: accepts IMG (1).jpg and Unicode filenames on /api/letters and /api/drop while rejecting seeds and traversal', async () => {
+  const seqRef = { current: 30250600, closedAt: '2026-12-13T18:00:00.000Z' };
+  const app = createWaxfoldApp({
+    config: {
+      port: 0,
+      publicHostPort: 18450,
+      host: '127.0.0.1',
+      dataDir: './data',
+      pollIntervalSeconds: 5,
+      defaultPublicKey: '',
+      previewMode: true,
+      publicPreviewReadonly: false,
+      horizonUrl: 'https://api.mainnet.minepi.com',
+    },
+    fetchImpl: makeMockFetch(seqRef),
+    autoStartClock: false,
+    ephemeralVault: true,
+  });
+
+  const addr = await app.listen();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  try {
+    await app.clock.pollOnce();
+
+    const validFilenames = ['IMG (1).jpg', '사진.jpg', '2026-12-13 (Final).png'];
+    for (const filename of validFilenames) {
+      const letterRes = await fetch(`${baseUrl}/api/letters`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Photo ${filename}`,
+          body: 'Everyday filename keepsake.',
+          photo: { mimeType: 'image/png', dataBase64: MINI_PNG_B64, filename },
+          unlockCondition: { type: 'demo_30s' },
+        }),
+      });
+      assert.equal(letterRes.status, 201, `Expected 201 for /api/letters with filename ${filename}`);
+      const letterJson = await letterRes.json();
+      assert.equal(letterJson.letter.hasPhoto, true);
+
+      const dropRes = await fetch(`${baseUrl}/api/drop`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          note: `Drop ${filename}`,
+          photo: { mimeType: 'image/png', dataBase64: MINI_PNG_B64, filename },
+        }),
+      });
+      assert.equal(dropRes.status, 201, `Expected 201 for /api/drop with filename ${filename}`);
+      const dropJson = await dropRes.json();
+      assert.equal(dropJson.drop.photo.filename, filename);
+    }
+
+    // Verify GET /api/drops returns 200 with preserved filenames
+    const listDropsRes = await fetch(`${baseUrl}/api/drops`);
+    assert.equal(listDropsRes.status, 200);
+    const listDropsJson = await listDropsRes.json();
+    const returnedNames = new Set(listDropsJson.drops.map((d) => d.photo?.filename));
+    for (const filename of validFilenames) {
+      assert.equal(returnedNames.has(filename), true);
+    }
+
+    // Reject 56-char S... seed and ../etc/passwd (and malformed names) with HTTP 400
+    const rejectedCases = [
+      { filename: `${SYNTHETIC_S_SEED}.jpg`, expectedCode: 'SECRET_KEY_REJECTED' },
+      { filename: `IMG (${SYNTHETIC_S_SEED}).jpg`, expectedCode: 'SECRET_KEY_REJECTED' },
+      { filename: '../etc/passwd', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: '.hidden.jpg', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: 'trailing.', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: ' leading.jpg', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: 'bad<tag>.jpg', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: 'ctrl\u0000.jpg', expectedCode: 'INVALID_PHOTO_FILENAME' },
+      { filename: `${'a'.repeat(129)}.jpg`, expectedCode: 'INVALID_PHOTO_FILENAME' },
+    ];
+
+    for (const tc of rejectedCases) {
+      for (const endpoint of ['/api/letters', '/api/drop']) {
+        const payload =
+          endpoint === '/api/letters'
+            ? {
+                title: 'Rejected Filename',
+                body: 'Should fail',
+                photo: { mimeType: 'image/png', dataBase64: MINI_PNG_B64, filename: tc.filename },
+                unlockCondition: { type: 'demo_30s' },
+              }
+            : {
+                note: 'Should fail',
+                photo: { mimeType: 'image/png', dataBase64: MINI_PNG_B64, filename: tc.filename },
+              };
+        const res = await fetch(`${baseUrl}${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        assert.equal(res.status, 400, `Expected 400 on ${endpoint} for ${tc.filename}`);
+        const json = await res.json();
+        assert.equal(json.code, tc.expectedCode);
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});

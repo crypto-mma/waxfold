@@ -4,7 +4,9 @@ const SECRET_SEED_ANYWHERE_RE = /S[A-Z2-7]{55}/i;
 const PUBLIC_KEY_RE = /^G[A-Z2-7]{55}$/;
 const CLAIMABLE_BALANCE_ID_RE = /^[0-9a-f]{72}$/i;
 const LOCKUP_AMOUNT_RE = /^\d+(?:\.\d{1,7})?$/;
-const SAFE_FILENAME_RE = /^[a-zA-Z0-9_][a-zA-Z0-9._ -]{0,127}$/;
+const SAFE_FILENAME_RE = /^[\p{L}\p{N}_(][\p{L}\p{M}\p{N}._() -]{0,127}$/u;
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+const UNSAFE_FILENAME_CHAR_RE = /[<>"'`]/;
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_TITLE_CHARS = 140;
@@ -116,28 +118,32 @@ export function assertValidPhotoFilename(value) {
     err.code = 'INVALID_PHOTO_FILENAME';
     throw err;
   }
-  const trimmed = value.trim();
-  if (!trimmed) return 'attachment';
-  assertNoSecretSeed(trimmed, 'photo.filename');
-  if (SECRET_SEED_ANYWHERE_RE.test(trimmed)) {
+  assertNoSecretSeed(value, 'photo.filename');
+  if (SECRET_SEED_ANYWHERE_RE.test(value)) {
     const err = new Error('Secret keys starting with S (56 characters) are never accepted in photo.filename.');
     err.statusCode = 400;
     err.code = 'SECRET_KEY_REJECTED';
     throw err;
   }
   if (
-    trimmed.length > MAX_FILENAME_CHARS ||
-    trimmed.includes('/') ||
-    trimmed.includes('\\') ||
-    trimmed.includes('..') ||
-    !SAFE_FILENAME_RE.test(trimmed)
+    value !== value.trim() ||
+    value.length === 0 ||
+    value.length > MAX_FILENAME_CHARS ||
+    value.startsWith('.') ||
+    value.endsWith('.') ||
+    value.includes('/') ||
+    value.includes('\\') ||
+    value.includes('..') ||
+    CONTROL_CHAR_RE.test(value) ||
+    UNSAFE_FILENAME_CHAR_RE.test(value) ||
+    !SAFE_FILENAME_RE.test(value)
   ) {
     const err = new Error('Photo filename must be a safe basename (max 128 chars, no path separators).');
     err.statusCode = 400;
     err.code = 'INVALID_PHOTO_FILENAME';
     throw err;
   }
-  return trimmed;
+  return value;
 }
 
 export function detectImageMimeFromBytes(buf) {

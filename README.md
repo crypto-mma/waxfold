@@ -36,9 +36,9 @@ Reproduce at any time with `npm run bench` (or `make bench`):
 
 | Metric | Source | Measured Value |
 | --- | --- | --- |
-| Pi Mainnet ledger sample | `LIVE_PI_MAINNET_HORIZON` (`#30247234` to `#30247433`, `2026-12-13T13:44:44Z` to `2026-12-13T14:01:19Z`, `n=200`) | Interval `min=5s`, `p50=5s`, `p95=5s`, `max=5s`; fetch `611.21ms` |
-| `/claimable_balances?limit=50` lookup | `LIVE_PI_MAINNET_HORIZON` (3 requests, 50 records inspected) | `p50=143.41ms`, `p95=151.1ms`, 50 native lockup predicates observed |
-| State machine, encryption, seed guard, tamper suite | `SIMULATED_DETERMINISTIC_LOCAL_SUITE` (`n=100` scenarios) | `100/100` passed (`0%` error), internal unlock/decrypt `p50=0.257ms`, `p95=0.629ms` |
+| Pi Mainnet ledger sample | `LIVE_PI_MAINNET_HORIZON` (`#30247594` to `#30247793`, `2026-12-13T14:14:44Z` to `2026-12-13T14:31:19Z`, `n=200`) | Interval `min=5s`, `p50=5s`, `p95=5s`, `max=5s`; fetch `701.57ms` |
+| `/claimable_balances?limit=50` lookup | `LIVE_PI_MAINNET_HORIZON` (3 requests, 50 records inspected) | `p50=145.68ms`, `p95=146.66ms`, 50 native lockup predicates observed |
+| State machine, encryption, seed guard, tamper suite | `SIMULATED_DETERMINISTIC_LOCAL_SUITE` (`n=100` scenarios) | `100/100` passed (`0%` error), internal unlock/decrypt `p50=0.257ms`, `p95=0.882ms` |
 | Security and privacy invariants | `SIMULATED_DETERMINISTIC_LOCAL_SUITE` (`n=100` scenarios) | `0` plaintext disk leaks, `0` premature unlocks, `0` `broken_seal` reversions, `0` secret seeds accepted, `0` offline tamper misses, `0` external content bytes transmitted |
 
 ## Quick Start (Local)
