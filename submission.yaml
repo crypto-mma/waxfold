@@ -11,8 +11,27 @@ links:
   live_preview_url: https://crypto-mma.github.io/waxfold/
   privacy_policy_url: https://github.com/crypto-mma/waxfold/blob/main/PRIVACY.md
   terms_of_service_url: https://github.com/crypto-mma/waxfold/blob/main/TERMS.md
-  demo_video_url: PENDING_LEAD_UPLOAD
+  demo_video_url: https://youtu.be/hq0NW7RHiOA
   solohost_app_id: PENDING_LEAD_PUBLISH
+
+demo_video:
+  url: https://youtu.be/hq0NW7RHiOA
+  status: published
+  duration: 164.2s
+  duration_seconds: 164.2
+  resolution: 1920x1080
+  summary: 164.2s 1080p demo with Flow Ultra opening wax-seal hook, real Pi Mainnet ledgers, and offline WebCrypto self-verification
+
+ultra_assets:
+  opening_wax_seal_hook:
+    source: Google Flow Ultra
+    duration: 8.0s
+    watermark_free: true
+    usage: Spliced into the 164.2s 1080p demo video
+  thumbnail_linen_plate:
+    description: Sunlit linen 2K plate
+    resolution: 2720x1530
+    applied_to: assets/thumb-1280x720.png
 
 required_artifacts:
   - id: solohost_compose
