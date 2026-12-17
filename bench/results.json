@@ -1,17 +1,17 @@
 {
   "schema": "waxfold-bench-v1",
-  "measuredAt": "2026-12-13T14:31:19.537Z",
+  "measuredAt": "2026-12-17T14:41:13.649Z",
   "liveHorizon": {
     "source": "LIVE_PI_MAINNET_HORIZON",
     "horizonUrl": "https://api.mainnet.minepi.com",
     "sampleLedgers": 200,
     "ledgerRange": {
-      "startSequence": 30247594,
-      "endSequence": 30247793,
-      "startClosedAt": "2026-12-13T14:14:44Z",
-      "endClosedAt": "2026-12-13T14:31:19Z"
+      "startSequence": 30316832,
+      "endSequence": 30317031,
+      "startClosedAt": "2026-12-17T14:24:34Z",
+      "endClosedAt": "2026-12-17T14:41:09Z"
     },
-    "ledgersFetchLatencyMs": 701.57,
+    "ledgersFetchLatencyMs": 555.47,
     "ledgerIntervalSeconds": {
       "min": 5,
       "p50": 5,
@@ -23,9 +23,9 @@
       "recordsInspected": 50,
       "nativeLockupPredicatesObserved": 50,
       "latencyMs": {
-        "p50": 145.68,
-        "p95": 146.66,
-        "max": 146.66
+        "p50": 136.16,
+        "p95": 152.29,
+        "max": 152.29
       }
     }
   },
@@ -44,9 +44,9 @@
       "offlineTamperMissed": 0
     },
     "internalUnlockDecryptLatencyMs": {
-      "p50": 0.257,
-      "p95": 0.882,
-      "max": 1.309
+      "p50": 0.175,
+      "p95": 0.264,
+      "max": 0.42
     }
   }
 }
